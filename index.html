@@ -24,7 +24,7 @@
             --border-color: #30363d;
             --live-red: #ff3333;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+- { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
         body { background-color: var(--bg-color); color: var(--text-main); padding: 15px; display: flex; justify-content: center; }
         .container { width: 100%; max-width: 950px; }
 
@@ -550,8 +550,9 @@
 
         async function checkAllGoalsAndNotify(home, away, hScore, aScore, latestScorer, matchId, scoringTeam) {
             if (!latestScorer || latestScorer.includes("Tor") || latestScorer.trim() === "⚽") return;
+            if (hScore === 0 && aScore === 0) return;
 
-            let uniqueGoalId = `liga2_${matchId}_${hScore}:${aScore}_${latestScorer}`;
+            let uniqueGoalId = `liga2_${matchId}_${hScore}:${aScore}`;
             
             let cleanPlayer = latestScorer.replace(/⚽\s*/, '').replace(/\(\d+['']\)/, '').replace('(Pen)', '').replace('(ET)', '').trim();
             let minMatch = latestScorer.match(/\(\d+['']\)/);
@@ -578,7 +579,12 @@
                 if (!existing && !checkError) {
                     let { error: insertError } = await supabaseClient
                         .from('sent_goals_liga2')
-                        .insert([{ goal_id: uniqueGoalId }]);
+                        .insert([{
+                            goal_id: uniqueGoalId,
+                            match_id: matchId,
+                            home_score: hScore,
+                            away_score: aScore
+                        }]);
 
                     if (!insertError) {
                         await fetch(`${SUPABASE_URL}/functions/v1/send-push`, {
@@ -1096,7 +1102,7 @@
                             matchTimelineHtml += `</div></div>`;
                         }
 
-                        // HIER DIE ANPASSUNG: Nur noch Tore (Goal) für die Text-Liste unter dem Spiel übernehmen (genau wie in der 1. Bundesliga)
+                        // Nur Tore (Goal) für die Text-Liste unter dem Spiel übernehmen (genau wie in der 1. Bundesliga)
                         let scorersHtml = "";
                         let goalEvents = events.filter(ev => ev.type === 'Goal');
                         
